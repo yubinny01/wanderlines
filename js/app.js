@@ -1521,7 +1521,7 @@ let citiesReady = false;
 function addCities(list) {
   if (citiesReady || !Array.isArray(list)) return;
   citiesReady = true;
-  list.forEach((c, si) => { if (!featByKey[c[1]]) return; const p = { si, kind: 'city', name: c[0], sub: featByKey[c[1]].en, key: c[1], lon: c[2], lat: c[3], pop: c[4] }; PLACES.push(p); indexPlace(p); });
+  list.forEach((c, si) => { if (!featByKey[c[1]]) return; const p = { si, kind: 'city', name: c[0], ko: c[5] || '', sub: featByKey[c[1]].en, key: c[1], lon: c[2], lat: c[3], pop: c[4] }; PLACES.push(p); indexPlace(p); });
 }
 if (window.__CITIES__) addCities(window.__CITIES__);
 const citiesLoad = citiesReady ? Promise.resolve() : WL_LOAD('data/cities.json').then(list => { addCities(list); if (typeof render === 'function') render(); }).catch(() => {});
@@ -1538,12 +1538,21 @@ function nearestPlace(key, lon, lat) {
   if (!best || km > (best.kind === 'dong' ? 15 : 250)) return null;
   return { kind: best.kind, name: best.name, sub: best.sub, lon: best.lon, lat: best.lat };
 }
+/* 한국어 이름 자료가 없는 해외 도시(예: Saitama)는 한글 검색어를 로마자로 바꿔 영어 이름과 비교해요 (보조라 순위는 한 칸 뒤로) */
+const romanQ = q => /[가-힣]/.test(q) ? normName(romanize(q.replace(/[^가-힣]/g, ''))) : '';
+function romanHit(p, rq, s) {
+  if (s >= 0 || !rq || rq.length < 4 || p.ko) return s;
+  const pn = normName(p.name);
+  return pn === rq ? 1 : pn.startsWith(rq) ? 2 : -1;
+}
 function searchPlaces(key, q) {
   const n = normName(q); if (!n) return [];
+  const rq = romanQ(q);
   const out = [];
   for (const p of placesByKey.get(key) || []) {
-    const pn = normName(p.name), gu = normName(p.sub);
-    let sc = pn === n ? 0 : pn.startsWith(n) ? 1 : pn.includes(n) ? 2 : gu.includes(n) ? 3 : -1;
+    const pn = normName(p.name), gu = normName(p.sub), kn = normName(p.ko);   // kn: 해외 도시의 한국어 이름 (예: 도쿄)
+    let sc = pn === n || (kn && kn === n) ? 0 : pn.startsWith(n) || (kn && kn.startsWith(n)) ? 1 : pn.includes(n) || (kn && kn.includes(n)) ? 2 : gu.includes(n) ? 3 : -1;
+    if (p.kind !== 'dong') sc = romanHit(p, rq, sc);
     if (sc >= 0) out.push([sc, -p.pop, p]);
   }
   out.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2].name.length - b[2].name.length || a[2].name.localeCompare(b[2].name));
@@ -1695,11 +1704,12 @@ function romanize(h) {
 }
 function searchAll(q) {
   const n = normName(q); if (!n) return [];
+  const rq = romanQ(q);
   const sc = (...names) => { let best = -1; for (const t of names) { const v = normName(t); if (!v) continue; const s = v === n ? 0 : v.startsWith(n) ? 1 : v.includes(n) ? 2 : -1; if (s >= 0 && (best < 0 || s < best)) best = s; } return best; };
   const out = [];
   features.forEach(f => { const s = sc(f.en, f.ko); if (s >= 0) out.push({ s: s * .5, t: 0, pop: 0, it: { type: 'country', name: f.en, sub: f.ko || '', key: f.key } }); });
   KCITY.forEach(c => { const en = c.en || (c.en = romanize(c.name)); const s = sc(c.name, en); if (s >= 0) out.push({ s, t: 1, pop: c.n * 1e5, it: { type: 'kcity', name: c.name, sub: `${c.sub} · ${en}`, key: '410', c } }); });
-  PLACES.forEach(p => { if (p.kr) return; const s = p.kind === 'dong' ? sc(p.name, p.en || (p.en = romanize(p.name))) : sc(p.name); if (s >= 0) out.push({ s: s + (p.kind === 'dong' ? .5 : 0), t: 2, pop: p.pop || 0, it: { type: p.kind === 'dong' ? 'dong' : 'city', name: p.name, sub: p.kind === 'dong' ? `${p.sub || ''}${p.sub ? ', ' : ''}South Korea` : p.sub, key: p.key, p } }); });
+  PLACES.forEach(p => { if (p.kr) return; const s = p.kind === 'dong' ? sc(p.name, p.en || (p.en = romanize(p.name))) : romanHit(p, rq, sc(p.name, p.ko)); if (s >= 0) out.push({ s: s + (p.kind === 'dong' ? .5 : 0), t: 2, pop: p.pop || 0, it: { type: p.kind === 'dong' ? 'dong' : 'city', name: p.kind !== 'dong' && p.ko ? p.ko : p.name, sub: p.kind === 'dong' ? `${p.sub || ''}${p.sub ? ', ' : ''}South Korea` : p.ko ? `${p.name} · ${p.sub}` : p.sub, key: p.key, p } }); });
   out.sort((a, b) => a.s - b.s || a.t - b.t || b.pop - a.pop || a.it.name.length - b.it.name.length);
   return out.slice(0, 8).map(x => x.it);
 }
@@ -1924,7 +1934,7 @@ function openCompose(loc, editing) {
       <div class="pcr"><div class="slot filled" id="stampSlot"><span class="pwrap stuck">${stampSVG(f.key)}</span></div><div class="moodmark" id="moodMark"></div></div>
     </div>
     <div class="field" id="fPlace"><label for="inPlace"><span><i class="fno">01</i><b class="fen">장소</b></span><span class="cnt" id="plCnt"></span></label>
-      <div class="plbox"><input type="text" id="inPlace" autocomplete="off" maxlength="40" placeholder="${f.key === '410' ? '도시 검색 (예: 수원시, 부산)' : '도시 이름 (예: Kyoto)'}" role="combobox" aria-expanded="false" aria-controls="plSug" aria-autocomplete="list"><ul class="plsug" id="plSug" role="listbox" hidden></ul></div>
+      <div class="plbox"><input type="text" id="inPlace" autocomplete="off" maxlength="40" placeholder="${f.key === '410' ? '도시 검색 (예: 수원시, 부산)' : '도시 이름 (예: 교토, Kyoto)'}" role="combobox" aria-expanded="false" aria-controls="plSug" aria-autocomplete="list"><ul class="plsug" id="plSug" role="listbox" hidden></ul></div>
       <p class="lnote" id="plNote"></p><div class="errmsg" hidden>도시를 골라 주세요.</div></div>
     <div class="field" id="fDate"><label for="inDate"><span><i class="fno">02</i><b class="fen">날짜</b></span></label><input type="date" id="inDate" value="${esc(p.date)}"><div class="warnmsg" id="dateWarn" hidden>미래 날짜예요. 한 번 더 확인해 주세요.</div></div>
     <div class="field" id="fTitle"><label for="inTitle"><span><i class="fno">03</i><b class="fen">제목</b></span> <span class="cnt" id="cTitle">0/40</span></label><input type="text" id="inTitle" maxlength="40" placeholder="예: 강가에서 보낸 밤"><div class="errmsg" hidden>제목을 적어 주세요.</div></div>
@@ -1970,8 +1980,8 @@ function openCompose(loc, editing) {
   const drawSug = () => {
     const q = inPlace.value.trim();
     sugItems = searchPlaces(f.key, q);
-    if (q && !sugItems.some(x => x.name === q)) sugItems.push({ custom: true, name: q });
-    plSug.innerHTML = sugItems.map((it, i) => `<li role="option" id="pls${i}" data-i="${i}" aria-selected="${i === sugIdx}">${it.custom ? `<b>+ "${esc(it.name)}"</b><small>직접 입력</small>` : `<b>${esc(it.name)}</b><small>${esc(it.sub || '')}</small>`}</li>`).join('');
+    if (q && !sugItems.some(x => x.name === q || x.ko === q)) sugItems.push({ custom: true, name: q });
+    plSug.innerHTML = sugItems.map((it, i) => `<li role="option" id="pls${i}" data-i="${i}" aria-selected="${i === sugIdx}">${it.custom ? `<b>+ "${esc(it.name)}"</b><small>직접 입력</small>` : `<b>${esc(it.name)}</b><small>${esc((it.ko ? it.ko + ' · ' : '') + (it.sub || ''))}</small>`}</li>`).join('');
     plSug.hidden = !sugItems.length; inPlace.setAttribute('aria-expanded', String(!plSug.hidden));
     plSug.querySelectorAll('li').forEach(li => li.onmousedown = e => { e.preventDefault(); pick(sugItems[+li.dataset.i]); });
   };
@@ -1987,7 +1997,7 @@ function openCompose(loc, editing) {
     setTimeout(closeSug, 120);
     const q = inPlace.value.trim();
     if (!q) { showPlace(); return; }   // 도시는 꼭 하나 골라야 해요: 비우면 고르던 도시로 돌아가요
-    if (!place || q !== place.name) { const hit = searchPlaces(f.key, q).find(x => normName(x.name) === normName(q)); pick(hit || { custom: true, name: q }); }
+    if (!place || q !== place.name) { const hit = searchPlaces(f.key, q).find(x => normName(x.name) === normName(q) || (x.ko && normName(x.ko) === normName(q))); pick(hit || { custom: true, name: q }); }
   };
   showPlace();
   /* 봉인: 도착일을 정하면 그날까지 열 수 없어요 */
