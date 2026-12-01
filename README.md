@@ -18,7 +18,6 @@ data/korea.json   한국 시·군, 해안선 (처음에 불러옴)
 data/cities.json  해외 도시 목록 (첫 화면 뒤에 불러옴)
 data/kr-lines.json 한국 시·군·시도 경계선 (확대했을 때)
 data/adm1.json    세계 주·도 경계선 (확대했을 때)
-data/adm2.json    세계 시군구급 경계선 (더 확대했을 때)
 fonts/            웹폰트 (woff2)
 ```
 
@@ -37,7 +36,6 @@ fonts/            웹폰트 (woff2)
 |---|---|---|
 | 나라 모양 | Natural Earth 1:110m (world-atlas) | 퍼블릭 도메인 |
 | 세계 주·도 경계 | Natural Earth 1:10m Admin 1 | 퍼블릭 도메인 |
-| 세계 시군구급 경계 | geoBoundaries CGAZ ADM2 | CC BY 4.0 |
 | 한국 시·군 경계 | 통계청 SGIS 원자료, vuski/admdongkor 가공본 | 공공누리 1유형 / CC BY |
 | 나라 이름·통화 | mledoze/countries | ODbL |
 | 도시 | GeoNames (all-the-cities) | CC BY 4.0 |

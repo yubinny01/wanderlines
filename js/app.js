@@ -894,8 +894,8 @@ function needData(name, url, pick) {
 }
 const krLines = () => needData('__KR_SIDO__', 'data/kr-lines.json', d => { window.__KR_SGG__ = d.sgg; window.__KR_SIDO__ = d.sido; });
 const ADM = [
-  { src: () => (needData('__ADM1__', 'data/adm1.json', d => { window.__ADM1__ = d; }) || null) && arcCoords(window.__ADM1__), min: 2.2, max: 3.4, w: .55, a: .35 },
-  { src: () => (needData('__ADM2__', 'data/adm2.json', d => { window.__ADM2__ = d; }) || null) && arcCoords(window.__ADM2__), min: 3.4, max: Infinity, w: .45, a: .32 },
+  // 해외는 주·도 경계선까지만 그려요. 시군구급 선(geoBoundaries)은 도시 이름(GeoNames 점)과 출처가 달라 서로 맞지 않아서 뺐어요
+  { src: () => (needData('__ADM1__', 'data/adm1.json', d => { window.__ADM1__ = d; }) || null) && arcCoords(window.__ADM1__), min: 2.2, max: Infinity, w: .55, a: .35 },
   { src: () => krLines() && window.__KR_SGG__ && admLines(window.__KR_SGG__).coordinates, min: 3.4, max: Infinity, w: .5, a: .38 },
   { src: () => krLines() && admLines(window.__KR_SIDO__).coordinates, min: 2.2, max: Infinity, w: .85, a: .55 },
 ];
