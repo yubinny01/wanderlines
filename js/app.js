@@ -2862,7 +2862,7 @@ $('#aboutGo').onclick = () => { Sound.play('click'); closeAbout(); };
 $('#aboutX').onclick = closeAbout;
 $('#about').addEventListener('click', e => { if (e.target.id === 'about') closeAbout(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#about').hidden) closeAbout(); });
-$('#mAbout').onclick = () => { menu.hidden = true; openAbout(); };
+$('#btnAbout').onclick = () => { menu.hidden = true; openAbout(); };
 /* 출처: 지도 아래 대신 따로 열어 보는 창 */
 const srcModal = $('#srcModal');
 const closeSrc = () => { srcModal.hidden = true; };

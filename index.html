@@ -27,6 +27,7 @@ window.__WL_DATA=Promise.all([__WL_LOAD('data/world.json'),__WL_LOAD('data/korea
       <ul class="gslist" id="gsList" role="listbox" hidden></ul>
     </div>
     <nav class="nav">
+      <button class="tbtn" id="btnAbout" aria-label="앱 소개" aria-haspopup="dialog"><span class="ic">ⓘ</span><span class="lbl">앱 소개</span></button>
       <button class="tbtn" id="btnAlbum" aria-label="우표 수집첩"><span class="ic">✦</span><span class="lbl">사진첩</span></button>
       <button class="tbtn" id="btnMore" aria-label="더보기 메뉴" aria-haspopup="true"><span class="ic">⋯</span><span class="lbl">더보기</span></button>
     </nav>
@@ -61,7 +62,6 @@ window.__WL_DATA=Promise.all([__WL_LOAD('data/world.json'),__WL_LOAD('data/korea
     </div>
     <div class="menu" id="menu" hidden>
       <div class="mlabel">정보</div>
-      <button id="mAbout">ⓘ 앱 소개</button>
       <button id="mSrc">§ 출처</button>
       <div class="mlabel">내 기록</div>
       <button id="mExport">↓ 백업 내보내기</button>
