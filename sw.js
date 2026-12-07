@@ -2,7 +2,7 @@
    - 화면·코드(html, css, js): 인터넷이 되면 새 버전을 받고, 안 되면 저장해 둔 것으로
    - 지도·국기·글꼴 데이터: 한 번 받은 건 저장해 두고 그대로 써요
    - 환율 같은 바깥 주소는 건드리지 않아요 */
-const V = 'wl-v1';
+const V = 'wl-v2';
 const CORE = ['./', 'index.html', 'css/app.css', 'js/vendor.js', 'js/app.js', 'data/world.json', 'data/korea.json', 'manifest.webmanifest', 'icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
