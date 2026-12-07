@@ -8,6 +8,13 @@
 <meta property="og:title" content="Wanderlines · 나에게 보내는 여행 엽서">
 <meta property="og:description" content="잊어버리기 전에, 여행지에서 나에게 보내는 엽서 한 장.">
 <meta name="theme-color" content="#e7849f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wanderlines">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preload" href="data/world.json" as="fetch" crossorigin>
 <link rel="preload" href="data/korea.json" as="fetch" crossorigin>
 <link rel="preload" href="fonts/anton-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -27,7 +34,7 @@ window.__WL_DATA=Promise.all([__WL_LOAD('data/world.json'),__WL_LOAD('data/korea
       <ul class="gslist" id="gsList" role="listbox" hidden></ul>
     </div>
     <nav class="nav">
-      <button class="tbtn" id="btnAbout" aria-label="앱 소개" aria-haspopup="dialog"><span class="ic">ⓘ</span><span class="lbl">앱 소개</span></button>
+      <button class="tbtn tguide" id="btnAbout" aria-label="사용법 보기" aria-haspopup="dialog"><span class="ic">?</span><span class="lbl">사용법</span><i class="newdot" aria-hidden="true"></i></button>
       <button class="tbtn" id="btnAlbum" aria-label="우표 수집첩"><span class="ic">✦</span><span class="lbl">사진첩</span></button>
       <button class="tbtn" id="btnMore" aria-label="더보기 메뉴" aria-haspopup="true"><span class="ic">⋯</span><span class="lbl">더보기</span></button>
     </nav>
@@ -56,7 +63,7 @@ window.__WL_DATA=Promise.all([__WL_LOAD('data/world.json'),__WL_LOAD('data/korea
       <button id="zoomHome" class="home" aria-label="처음 위치로">⟲</button>
     </div>
     <div class="lpop" id="letterPop" role="dialog" aria-labelledby="lpTitle" hidden>
-      <div class="lphead"><h4 id="lpTitle">편지목록</h4><small id="lpSub"></small></div>
+      <div class="lphead"><span class="cpm lpm" id="lpPm" aria-hidden="true"></span><h4 id="lpTitle">편지목록</h4><small id="lpSub"></small></div>
       <ol id="lpList"></ol>
       <div class="lpft">누르면 그 나라로 이동하고 가장 최근 엽서를 열어요</div>
     </div>
@@ -67,6 +74,8 @@ window.__WL_DATA=Promise.all([__WL_LOAD('data/world.json'),__WL_LOAD('data/korea
       <button id="mExport">↓ 백업 내보내기</button>
       <button id="mImport">↑ 백업 불러오기</button>
       <button id="mSample">✉ 샘플 보기</button>
+      <div class="mlabel">앱</div>
+      <button id="mInstall">📱 앱으로 설치</button>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
     </div>
   </main>
@@ -93,6 +102,7 @@ window.__WL_DATA=Promise.all([__WL_LOAD('data/world.json'),__WL_LOAD('data/korea
     <div class="apage" data-p="2" hidden>
       <span class="mono">[ HOW TO USE ]</span>
       <h2>HOW IT<br>WORKS</h2>
+      <div class="tourcta"><button class="btn primary" id="tourStart">▶ 화면에서 직접 둘러보기 <small>1분</small></button><p>카드를 누르면 그 기능이 화면 어디에 있는지 바로 보여 드려요.</p></div>
       <ol class="howgrid" id="howGrid"></ol>
       <div class="afoot"><button class="btn ghost" id="aboutBack">← 이전</button><div class="adots" aria-hidden="true"><i></i><i class="on"></i></div><button class="btn primary" id="aboutGo">시작하기 <span class="arr">→</span></button></div>
     </div>
@@ -111,6 +121,7 @@ window.__WL_DATA=Promise.all([__WL_LOAD('data/world.json'),__WL_LOAD('data/korea
       <dt>도시</dt><dd><a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> · CC BY 4.0</dd>
       <dt>한국 경계</dt><dd><a href="https://sgis.kostat.go.kr/" target="_blank" rel="noopener">통계청 SGIS</a> 경계(공공누리 1유형), <a href="https://github.com/vuski/admdongkor" target="_blank" rel="noopener">admdongkor</a> · CC BY</dd>
       <dt>환율</dt><dd><a href="https://frankfurter.dev" target="_blank" rel="noopener">Frankfurter</a> (유럽중앙은행 기준환율)</dd>
+      <dt>국기</dt><dd><a href="https://github.com/lipis/flag-icons" target="_blank" rel="noopener">flag-icons</a> · MIT</dd>
       <dt>코드</dt><dd>d3-geo, topojson-client · ISC</dd>
       <dt>글꼴</dt><dd>Anton, Space Mono, Syne, Pretendard · OFL</dd>
     </dl>
@@ -118,6 +129,22 @@ window.__WL_DATA=Promise.all([__WL_LOAD('data/world.json'),__WL_LOAD('data/korea
 </section>
 <div id="toasts" aria-live="polite"></div>
 
+<section class="srcmodal" id="instModal" hidden role="dialog" aria-modal="true" aria-labelledby="instTitle">
+  <div class="srccard">
+    <button class="x" id="instClose" aria-label="닫기">×</button>
+    <span class="mono">[ INSTALL THE APP ]</span>
+    <h3 id="instTitle">APP</h3>
+    <div id="instBody"></div>
+  </div>
+</section>
+<div class="tour" id="tour" hidden role="dialog" aria-modal="true" aria-labelledby="tourT">
+  <div class="tspot" id="tourSpot"></div>
+  <div class="tbox" id="tourBox">
+    <div class="ttop"><span class="mono" id="tourN"></span><button class="tx" id="tourX" aria-label="둘러보기 그만하기">×</button></div>
+    <h4 id="tourT"></h4><p id="tourD"></p>
+    <div class="tbtns"><button class="btn ghost" id="tourPrev">← 이전</button><button class="btn primary" id="tourNext">다음 →</button></div>
+  </div>
+</div>
 <div class="booterr" id="bootErr" hidden role="alert">지도를 불러오지 못했어요. 인터넷 연결을 확인하고 <a href="">새로고침</a>해 주세요.</div>
 <noscript><p style="padding:20px">Wanderlines는 자바스크립트가 필요해요.</p></noscript>
 </body>

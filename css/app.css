@@ -1267,3 +1267,56 @@ body{font-family:var(--sans)}
 .lpop .lpempty{padding:18px 14px;font-size:13px;color:#555;line-height:1.6;text-align:center}
 .lpop .lpft{padding:8px 14px 11px;font-size:11px;color:#666;border-top:1px dashed #ddd}
 @media (max-width:640px){.lpop{right:72px;width:min(270px,calc(100vw - 96px))}}
+/* 국기 (FROM 옆, 편지목록) */
+.flag{display:inline-block;width:18px;height:13.5px;object-fit:cover;border:1px solid rgba(0,0,0,.18);border-radius:2px;vertical-align:-2px;margin-right:5px;background:#eee}
+.lpop .lflag{width:22px;height:16.5px;margin:0;flex:none;vertical-align:middle}
+/* 여행 동선 */
+.route{fill:none;stroke:#a8395f;stroke-width:1.6;stroke-dasharray:5 4;stroke-linecap:round;opacity:.85;animation:routeDash 1.4s linear infinite}
+@keyframes routeDash{to{stroke-dashoffset:-9}}
+@media (prefers-reduced-motion:reduce){.route{animation:none}}
+/* 꾸민 배달부가 보이는 곳들 */
+.cpm{display:inline-block;flex:none;pointer-events:none}
+.cpm svg{width:100%;height:100%;display:block}
+.lpop .lphead{align-items:center;gap:8px;justify-content:flex-start}
+.lpop .lphead small{margin-left:auto}
+.lpm{width:30px;height:40px;margin:-4px 0 -6px -2px}
+.fpm{width:38px;height:50px;margin:-10px 2px -6px -4px;align-self:flex-end;animation:idle 3s ease-in-out infinite}
+.apm{width:64px;height:86px;align-self:flex-end;margin-left:6px;animation:idle 3s ease-in-out infinite}
+@media (max-width:640px){.apm{width:46px;height:62px}.fpm{width:32px;height:42px}}
+.tahead .atitle{position:relative}
+.tahead .apm{position:absolute;left:calc(100% + 8px);bottom:2px;margin:0}
+@media (max-width:640px){.tahead .apm{left:auto;right:0}}
+/* 사용법 버튼: 눈에 띄게 분홍 */
+.tbtn.tguide{position:relative;background:var(--pink-d,#a8395f);border-color:var(--pink-d,#a8395f);color:#fff}
+.tbtn.tguide .ic{color:#fff!important;font-weight:800;font-family:var(--sans)}
+.tbtn.tguide:hover{background:#8f2f50}
+.tbtn.tguide .newdot{display:none}
+.tbtn.tguide.new .newdot{display:block;position:absolute;top:-5px;right:-5px;width:12px;height:12px;border-radius:50%;background:#ffd23f;border:2px solid #fff;box-shadow:0 0 0 1px var(--ink);animation:ndpulse 1.6s ease-in-out infinite}
+@keyframes ndpulse{50%{transform:scale(1.25)}}
+/* HOW IT WORKS: 둘러보기 버튼과 누를 수 있는 카드 */
+.tourcta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:4px 0 14px;padding:12px 14px;border:1.5px dashed var(--pink-d,#a8395f);border-radius:12px;background:#fdf3f6}
+.tourcta .btn{font-family:var(--sans);font-weight:800}
+.tourcta .btn small{font-weight:500;opacity:.8;margin-left:4px}
+.tourcta p{margin:0;font-size:12.5px;color:#5a4a4e;flex:1;min-width:180px}
+.howgrid li{padding:0!important;overflow:hidden}
+.howgrid .hgo{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;width:100%;height:100%;padding:10px 10px 12px;cursor:pointer;font:inherit;color:inherit}
+.howgrid .hgo:hover{background:#fdf3f6}
+.howgrid .hgo:focus-visible{outline:2px solid #a8395f;outline-offset:-3px;border-radius:12px}
+.howgrid .hsee{margin-top:auto;font-family:var(--sans);font-size:11px;font-weight:700;color:#a8395f}
+/* 둘러보기 */
+.tour{position:fixed;inset:0;z-index:90}
+.tour .tspot{position:fixed;box-shadow:0 0 0 9999px rgba(24,18,20,.62);border:2.5px solid #ffd23f;transition:all .28s ease;pointer-events:none}
+.tour .tbox{position:fixed;background:#fff;border:1.5px solid var(--ink);border-radius:14px;padding:14px 16px 12px;box-shadow:0 14px 40px rgba(0,0,0,.25);font-family:var(--sans);transition:top .28s ease,left .28s ease}
+.tour .ttop{display:flex;justify-content:space-between;align-items:center}
+.tour .ttop .mono{font-size:11px;color:#a8395f;font-weight:700;letter-spacing:.06em}
+.tour .tx{border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:#555;padding:2px 4px}
+.tour h4{margin:6px 0 6px;font:800 17px var(--sans)}
+.tour p{margin:0 0 12px;font-size:13.5px;line-height:1.6;color:#333}
+.tour .tbtns{display:flex;justify-content:flex-end;gap:8px}
+.tour .tbtns .btn{font-family:var(--sans);font-weight:700}
+@media (prefers-reduced-motion:reduce){.tour .tspot,.tour .tbox{transition:none}.tbtn.tguide.new .newdot{animation:none}}
+/* 앱 설치 안내 */
+.instlead{font-size:14px;line-height:1.65;margin:0 0 12px}
+.inststeps{margin:0 0 12px;padding-left:20px;font-size:14px;line-height:1.9}
+.instnote{font-size:12px;color:#666;margin:0}
+@media (max-width:720px){.tbtn.tguide .lbl{display:inline}}

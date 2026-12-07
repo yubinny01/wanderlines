@@ -57,7 +57,10 @@ function postCover(p) {
 }
 const paintOf = p => postCover(p).type;
 const RATE_API = 'https://api.frankfurter.dev/v1/';
-const COUNTRY = window.__COUNTRY_INFO__;           // 국가 숫자코드 → [한국어 이름, 통화]
+const COUNTRY = window.__COUNTRY_INFO__;
+/* 나라 숫자코드 → 국기 파일 이름 (flag-icons, MIT). 국기 그림은 볼 때만 받아요 */
+const ISO2 = {"100":"bg","104":"mm","108":"bi","112":"by","116":"kh","120":"cm","124":"ca","140":"cf","144":"lk","148":"td","152":"cl","156":"cn","158":"tw","170":"co","178":"cg","180":"cd","188":"cr","191":"hr","192":"cu","196":"cy","203":"cz","204":"bj","208":"dk","214":"do","218":"ec","222":"sv","226":"gq","231":"et","232":"er","233":"ee","238":"fk","242":"fj","246":"fi","250":"fr","260":"tf","262":"dj","266":"ga","268":"ge","270":"gm","275":"ps","276":"de","288":"gh","300":"gr","304":"gl","320":"gt","324":"gn","328":"gy","332":"ht","340":"hn","348":"hu","352":"is","356":"in","360":"id","364":"ir","368":"iq","372":"ie","376":"il","380":"it","384":"ci","388":"jm","392":"jp","398":"kz","400":"jo","404":"ke","408":"kp","410":"kr","414":"kw","417":"kg","418":"la","422":"lb","426":"ls","428":"lv","430":"lr","434":"ly","440":"lt","442":"lu","450":"mg","454":"mw","458":"my","466":"ml","478":"mr","484":"mx","496":"mn","498":"md","499":"me","504":"ma","508":"mz","512":"om","516":"na","524":"np","528":"nl","540":"nc","548":"vu","554":"nz","558":"ni","562":"ne","566":"ng","578":"no","586":"pk","591":"pa","598":"pg","600":"py","604":"pe","608":"ph","616":"pl","620":"pt","624":"gw","626":"tl","630":"pr","634":"qa","642":"ro","643":"ru","646":"rw","682":"sa","686":"sn","688":"rs","694":"sl","703":"sk","704":"vn","705":"si","706":"so","710":"za","716":"zw","724":"es","728":"ss","729":"sd","732":"eh","740":"sr","748":"sz","752":"se","756":"ch","760":"sy","762":"tj","764":"th","768":"tg","780":"tt","784":"ae","788":"tn","792":"tr","795":"tm","800":"ug","804":"ua","807":"mk","818":"eg","826":"gb","834":"tz","840":"us","854":"bf","858":"uy","860":"uz","862":"ve","887":"ye","894":"zm","032":"ar","044":"bs","076":"br","068":"bo","084":"bz","072":"bw","024":"ao","012":"dz","050":"bd","064":"bt","004":"af","051":"am","040":"at","008":"al","056":"be","090":"sb","036":"au","031":"az","096":"bn","010":"aq","070":"ba"};
+const flagImg = (key, cls = 'flag') => ISO2[key] ? `<img class="${cls}" src="flags/${ISO2[key]}.svg" alt="" width="20" height="15" loading="lazy" decoding="async">` : '';           // 국가 숫자코드 → [한국어 이름, 통화]
 const EXTRA = { 'Kosovo': ['코소보', 'EUR', 'Kosovo', 0], 'N. Cyprus': ['북키프로스', 'TRY', 'Northern Cyprus', 0], 'Somaliland': ['소말릴란드', 'SOS', 'Somaliland', 0] };
 const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -870,6 +873,23 @@ const elDefs = document.createElementNS(svgNS, 'defs');
 const gPhotos = document.createElementNS(svgNS, 'g'); gPhotos.setAttribute('pointer-events', 'none');
 const gLabels = document.createElementNS(svgNS, 'g'); gLabels.setAttribute('class', 'labels'); gLabels.setAttribute('pointer-events', 'none');
 const gPatches = document.createElementNS(svgNS, 'g'); gPatches.setAttribute('pointer-events', 'none');
+/* 여행 동선: 날짜순으로 이어 쓴 엽서 중 한 달(31일) 안에 다녀온 곳끼리만 점선으로 이어요 */
+const elRoute = document.createElementNS(svgNS, 'path'); elRoute.setAttribute('class', 'route'); elRoute.setAttribute('pointer-events', 'none');
+const ROUTE_DAYS = 31;
+let routeKey = '', routeGeo = null;
+function routeLines() {
+  const key = S.postcards.map(p => p.id + p.date + p.lon + p.lat).join('|');
+  if (key === routeKey) return routeGeo; routeKey = key;
+  const list = S.postcards.filter(p => p.lon != null && p.lat != null && p.date).sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt);
+  const lines = [];
+  for (let i = 1; i < list.length; i++) {
+    const a = list[i - 1], b = list[i];
+    const days = (Date.parse(b.date) - Date.parse(a.date)) / 864e5;
+    if (days > ROUTE_DAYS || d3.geoDistance([a.lon, a.lat], [b.lon, b.lat]) < 1e-4) continue;
+    lines.push([[a.lon, a.lat], [b.lon, b.lat]]);
+  }
+  return (routeGeo = lines.length ? { type: 'MultiLineString', coordinates: lines } : null);
+}
 /* 행정구역 경계선: 세계는 주·도, 대한민국은 시도·시군구 (확대할수록 보여요) */
 const admLines = (T) => { try { const k = Object.keys(T.objects)[0], fc = topojson.feature(T, T.objects[k]); const lines = []; (fc.features || [fc]).forEach(f => { const g = f.geometry; if (!g) return; if (g.type === 'LineString') lines.push(g.coordinates); else if (g.type === 'MultiLineString') lines.push(...g.coordinates); }); return { type: 'MultiLineString', coordinates: lines }; } catch (e) { return null; } };
 /* 행정구역 경계선(세계 주·도 / 세계 시군구급 / 한국 시·군 / 한국 시·도)은 모두 캔버스 한 장에 그려요.
@@ -938,7 +958,7 @@ function drawAdm(pick) {
     ctx.lineWidth = L.w; ctx.strokeStyle = `rgba(29,29,31,${L.a})`; ctx.stroke();
   }
 }
-svg.append(elDefs, elSphere, elGrat, gCountries, gPhotos, gPatches, elRim, gLabels);
+svg.append(elDefs, elSphere, elGrat, gCountries, gPhotos, gPatches, elRoute, elRim, gLabels);
 const photoLayers = new Map();   // 나라 → 사진 레이어 (나라 모양으로 잘린 사진)
 function updatePhotos(active) {
   const keep = new Set();
@@ -1337,6 +1357,7 @@ function render() {
     if (how === 'photo' && d) photos.push([f, cv.src, d]);
   });
   updatePhotos(photos);
+  const rg = routeLines(); elRoute.setAttribute('d', rg ? gpath(rg) || '' : '');
   updateAdm();
   placeIslandHits();
   scheduleLabels();
@@ -1806,17 +1827,25 @@ function drawHow() {
   ];
   const dress = `<div class="hrow hdress">${looks.map(([, o, L]) => `<span class="hpm">${postmanSVG(o, { look: L, stickers: [], noTag: true })}</span>`).join('')}</div>`;
   const remember = `<div class="hrow"><span class="hmb big">${PIN_SVG(shades[3])}</span><svg class="hfly" viewBox="0 0 40 20"><path d="M4 10h30" fill="none" stroke="${ink}" stroke-width="1.2" stroke-dasharray="3 3"/><path d="M30 6l5 4-5 4" fill="none" stroke="${ink}" stroke-width="1.2"/></svg><div class="hmini"><span class="mono">1 YEAR AGO</span><i></i><i></i><i></i></div></div>`;
+  const letters = `<svg viewBox="0 0 120 80"><rect x="18" y="8" width="84" height="64" rx="7" fill="#fff" stroke="${ink}" stroke-width="1.3"/>${[0, 1, 2].map(i => `<rect x="26" y="${18 + i * 18}" width="14" height="10" rx="1.5" fill="${['#cd2e3a', '#bc002d', '#0055a4'][i]}" stroke="${ink}" stroke-width=".6"/><rect x="45" y="${19 + i * 18}" width="${[30, 24, 34][i]}" height="4" rx="2" fill="${ink}" opacity=".75"/><rect x="45" y="${25 + i * 18}" width="20" height="3" rx="1.5" fill="${ink}" opacity=".3"/>`).join('')}<rect x="18" y="12" width="84" height="16" fill="#fdeef2" opacity=".0"/></svg>`;
+  const route = `<svg viewBox="0 0 120 80"><circle cx="60" cy="40" r="32" fill="#fff" stroke="${ink}" stroke-width="1.4"/><path d="M38 52Q48 30 62 34T84 24" fill="none" stroke="#a8395f" stroke-width="1.8" stroke-dasharray="4 3" stroke-linecap="round"/>${[[38, 52], [62, 34], [84, 24]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.6" fill="#e7849f" stroke="${ink}" stroke-width="1"/>`).join('')}</svg>`;
+  const install = `<svg viewBox="0 0 120 80"><rect x="44" y="6" width="32" height="68" rx="6" fill="#fff" stroke="${ink}" stroke-width="1.4"/><rect x="51" y="16" width="18" height="18" rx="4" fill="#f6d3dc" stroke="${ink}" stroke-width="1"/><circle cx="60" cy="25" r="5.5" fill="#fff" stroke="${ink}" stroke-width=".9"/><path d="M60 44v14M54 52l6 6 6-6" fill="none" stroke="#a8395f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const items = [
-    ['PICK A CITY', globe, `나라를 누르고 도시 고르기<br>한국은 동네까지`],
-    ['WRITE', card, `${k('사진')} · ${k('기분')} · 그날 ${k('환율')}을<br>엽서 한 장에`],
-    ['STAMP', stamps, `나라마다 다른<br>${k('국화 우표')}가 붙어요`],
-    ['DELIVER', deliver, `배달부가 ${k('직접 날아가')}<br>${k('우체통')}을 세워요`],
-    ['COLOR', color, `다녀온 나라는 ${k('색칠')}<br>${k('기분')}이 좋을수록 진하게`],
-    ['SEAL', seal, `${k('도착일')}을 정해 봉인<br>그날 다시 배달돼요`],
-    ['DRESS UP', dress, `엽서로 편지지를 모아<br>캐릭터에 ${k('새 옷')}을`],
-    ['REMEMBER', remember, `${k('우체통')}을 누르면<br>그날의 엽서가 그대로`],
+    ['PICK A CITY', globe, `나라를 누르고 ${k('도시')} 고르기<br>한국은 시·군까지`, 'globe'],
+    ['WRITE', card, `${k('사진')} · ${k('기분')} · 그날 ${k('환율')}을<br>엽서 한 장에`, 'globe'],
+    ['STAMP', stamps, `나라마다 다른 ${k('국화 우표')}<br>FROM 옆엔 작은 ${k('국기')}`, 'album'],
+    ['DELIVER', deliver, `배달부가 ${k('직접 날아가')}<br>${k('우체통')}을 세워요`, 'globe'],
+    ['COLOR', color, `다녀온 나라는 ${k('색칠')}<br>${k('기분')}이 좋을수록 진하게`, 'tally'],
+    ['ROUTE', route, `${k('한 달')} 안에 이어 간 곳은<br>${k('점선')}으로 이어져요`, 'route'],
+    ['LETTERS', letters, `${k('편지목록')}에서 다녀온 나라를<br>최근 순으로 한눈에`, 'letters'],
+    ['ALBUM', remember, `나라별 ${k('사진첩')}에<br>사진과 우표가 모여요`, 'album'],
+    ['SEAL', seal, `${k('도착일')}을 정해 봉인<br>그날 다시 배달돼요`, 'globe'],
+    ['DRESS UP', dress, `편지지를 모아 ${k('새 옷')}을<br>꾸민 모습은 곳곳에`, 'postman'],
+    ['BACKUP', seal.replace('#fff', '#fbf6f7'), `${k('백업')} 파일로<br>다른 기기에서도 그대로`, 'more'],
+    ['APP', install, `홈 화면에 ${k('앱으로 설치')}<br>인터넷 없이도 열려요`, 'more'],
   ];
-  el.innerHTML = items.map(([t, pic, d], i) => `<li><div class="hpic" aria-hidden="true">${pic}</div><b class="mono">${String(i + 1).padStart(2, '0')} · ${t}</b><p>${d}</p></li>`).join('');
+  el.innerHTML = items.map(([t, pic, d, step], i) => `<li><button type="button" class="hgo" data-step="${step}" aria-label="${t}: 화면에서 보기"><div class="hpic" aria-hidden="true">${pic}</div><b class="mono">${String(i + 1).padStart(2, '0')} · ${t}</b><p>${d}</p><span class="hsee">화면에서 보기 →</span></button></li>`).join('');
+  el.querySelectorAll('.hgo').forEach(b => b.onclick = () => { closeAbout(true); startTour(b.dataset.step, true); });
 }
 drawHow();
 
@@ -1930,7 +1959,7 @@ function openCompose(loc, editing) {
   let cover = pc0.type === 'photo' ? { type: 'photo', i: pc0.i } : { type: 'color' };
   pbody.innerHTML = `
     <div class="pcback" id="pcBack">
-      <div class="pcl"><span class="mono">POST CARD</span><div class="pcline"><i>FROM.</i> <span id="pcFrom"></span> <span class="nw">· <span id="pcDate"></span></span></div><div class="pcline rline" id="pcRate" hidden><i>RATE.</i> <span id="pcRateV"></span></div></div>
+      <div class="pcl"><span class="mono">POST CARD</span><div class="pcline"><i>FROM.</i> ${flagImg(f.key)}<span id="pcFrom"></span> <span class="nw">· <span id="pcDate"></span></span></div><div class="pcline rline" id="pcRate" hidden><i>RATE.</i> <span id="pcRateV"></span></div></div>
       <div class="pcr"><div class="slot filled" id="stampSlot"><span class="pwrap stuck">${stampSVG(f.key)}</span></div><div class="moodmark" id="moodMark"></div></div>
     </div>
     <div class="field" id="fPlace"><label for="inPlace"><span><i class="fno">01</i><b class="fen">장소</b></span><span class="cnt" id="plCnt"></span></label>
@@ -1956,7 +1985,7 @@ function openCompose(loc, editing) {
     inlineTip('photo', $('#phGrid'), 'Add up to 8 photos.\nTap ★ to paint the globe with one.');
   }
   pfoot.hidden = false;
-  pfoot.innerHTML = `<button class="btn ghost" id="cCancel">취소</button><button class="btn primary grow" id="cSend">${editing ? '저장하기' : '보내기'} <span class="arr">→</span></button>`;
+  pfoot.innerHTML = `<span class="cpm fpm" aria-hidden="true">${myPostman('happy')}</span><button class="btn ghost" id="cCancel">취소</button><button class="btn primary grow" id="cSend">${editing ? '저장하기' : '보내기'} <span class="arr">→</span></button>`;
   const inDate = $('#inDate'), inTitle = $('#inTitle'), inBody = $('#inBody');
   /* 장소: 누른 곳에서 가장 가까운 도시·동을 자동으로 고르고, 검색해서 바꿀 수 있어요 */
   const inPlace = $('#inPlace'), plSug = $('#plSug');
@@ -2377,7 +2406,7 @@ function openView(id) {
   pbody.innerHTML = `
     ${photosOf(p).length ? `<div class="card"><div class="front" id="vFront">${photosOf(p).length > 1 ? `<button class="vnav prev" id="vPrev" aria-label="이전 사진">‹</button><button class="vnav next" id="vNext" aria-label="다음 사진">›</button><span class="vdots" id="vDots"></span>` : ''}</div></div>` : ''}
     ${photosOf(p).length > 1 ? `<div class="vthumbs" id="vThumbs">${photosOf(p).map((src, i) => `<button data-i="${i}" aria-label="사진 ${i + 1}"><img src="${src}" alt=""></button>`).join('')}</div>` : ''}
-    <div class="pcback vcard"><div class="pcl"><span class="mono">POST CARD</span><div class="pcline"><i>FROM.</i> ${esc((p.place ? `${p.place.name}${p.place.kind === 'dong' || p.countryKey === '410' ? '' : ', ' + (fv.en || p.countryName)}` : (fv.en || p.countryName)).toUpperCase())} <span class="nw">· ${esc(fmtDate(p.date))}</span></div>${rateLine(p)}${p.place ? '' : `<div class="pcline vmeta"><span class="sstar">${m.e}</span></div>`}</div>
+    <div class="pcback vcard"><div class="pcl"><span class="mono">POST CARD</span><div class="pcline"><i>FROM.</i> ${flagImg(p.countryKey)}${esc((p.place ? `${p.place.name}${p.place.kind === 'dong' || p.countryKey === '410' ? '' : ', ' + (fv.en || p.countryName)}` : (fv.en || p.countryName)).toUpperCase())} <span class="nw">· ${esc(fmtDate(p.date))}</span></div>${rateLine(p)}${p.place ? '' : `<div class="pcline vmeta"><span class="sstar">${m.e}</span></div>`}</div>
       <div class="pcr"><div class="slot filled"><span class="pwrap stuck">${stampSVG(p.countryKey)}</span></div></div>
       <div class="vletter"><h3 class="vtitle" id="vTtl"></h3><p id="vMsg"></p></div></div>
     <div class="vtools"><button class="btn" id="vEdit">고치기</button><button class="btn" id="vCopy">복사</button><button class="btn" id="vGo">지구본에서 보기</button><button class="btn danger" id="vDel">지우기</button></div>
@@ -2482,7 +2511,7 @@ function openAlbum() {
   const nPlaces = new Set(S.postcards.filter(p => p.place).map(placeKeyOf)).size;
   av.innerHTML = `
     <header class="tahead">
-      <div class="atitle"><span class="mono">[ MY TRAVEL ALBUM ]</span><h2>TRAVEL<br>ALBUM</h2></div>
+      <div class="atitle"><span class="mono">[ MY TRAVEL ALBUM ]</span><h2>TRAVEL<br>ALBUM</h2><span class="cpm apm" aria-hidden="true">${myPostman('proud')}</span></div>
       <dl class="tstats"><div><dt>나라</dt><dd>${byC.size}</dd></div><div><dt>도시</dt><dd>${nPlaces}</dd></div><div><dt>엽서</dt><dd>${S.postcards.length}</dd></div><div><dt>사진</dt><dd>${nPhotos}</dd></div></dl>
       <button class="ax" id="albumClose" aria-label="사진첩 닫기">×</button>
     </header>
@@ -2706,6 +2735,8 @@ function openWardrobe(keep) {
   refresh();
 }
 let pmExpr = null, pmExprT = 0, sleepT = 0;
+/* 꾸민 배달부를 다른 화면에도: 지금 입은 옷·모습 그대로 */
+const myPostman = expr => postmanSVG(S.settings.currentOutfit, { expr, noTag: true });
 function drawPostman(expr) {
   if (expr !== undefined) pmExpr = expr;
   $('#postman').innerHTML = postmanSVG(S.settings.currentOutfit, { expr: pmExpr });
@@ -2838,19 +2869,20 @@ async function importBackup(file) {
 }
 /* ABOUT: 왜 이 앱을 만들었는지 (기획 의도) */
 let aboutReturn = null;
-function openAbout() {
+function openAbout(page) {
   const a = $('#about'); aboutReturn = document.activeElement;
-  aboutPage(1);
+  aboutPage(page === 2 ? 2 : 1);
   $('#aboutSkip').checked = S.settings.aboutSkipDay === todayStr();
   a.hidden = false; requestAnimationFrame(() => a.classList.add('in'));
-  $('#aboutNext').focus({ preventScroll: true }); $('#about .acard').scrollTop = 0;
+  (page === 2 ? $('#tourStart') : $('#aboutNext')).focus({ preventScroll: true }); $('#about .acard').scrollTop = 0;
 }
-function closeAbout() {
+function closeAbout(noTour) {
   const a = $('#about'); a.classList.remove('in'); a.hidden = true;
+  const firstTime = !S.settings.tourDone && noTour !== true;
   if ($('#aboutSkip').checked) S.settings.aboutSkipDay = todayStr(); else delete S.settings.aboutSkipDay;   // 오늘 하루 그만 보기
   saveSettings();
   if (aboutReturn && aboutReturn.focus) aboutReturn.focus();
-  setTimeout(() => queueTips(['globe', 'search', 'more']), 350);
+  if (firstTime) setTimeout(() => startTour(0), 350);   // 처음 한 번은 화면 둘러보기로 이어져요
 }
 function aboutPage(n) {
   document.querySelectorAll('.apage').forEach(p => { p.hidden = +p.dataset.p !== n; });
@@ -2862,7 +2894,101 @@ $('#aboutGo').onclick = () => { Sound.play('click'); closeAbout(); };
 $('#aboutX').onclick = closeAbout;
 $('#about').addEventListener('click', e => { if (e.target.id === 'about') closeAbout(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#about').hidden) closeAbout(); });
-$('#btnAbout').onclick = () => { menu.hidden = true; openAbout(); };
+$('#btnAbout').onclick = () => { menu.hidden = true; openAbout(2); markGuideSeen(); };
+$('#tourStart').onclick = () => { closeAbout(true); startTour(0); };
+
+/* ---------- 사용법: 화면 둘러보기 (기능이 있는 자리를 차례로 밝혀서 알려 줘요) ---------- */
+const GUIDE_V = 2;   // 새 기능이 생기면 올려요 → 사용법 버튼에 NEW 점
+function markGuideSeen() { if (S.settings.guideSeen !== GUIDE_V) { S.settings.guideSeen = GUIDE_V; saveSettings(); } $('#btnAbout').classList.remove('new'); }
+if (S.settings.guideSeen !== GUIDE_V) $('#btnAbout').classList.add('new');
+const shown = el => el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
+const TOUR = [
+  { id: 'globe', el: () => $('#globeWrap'), round: true, t: '지구본에서 엽서 쓰기', d: '다녀온 나라를 누르면 가까운 도시가 골라지고 엽서 쓰기가 열려요. 끌어서 돌리고, +/− 나 두 손가락으로 확대해요.' },
+  { id: 'search', el: () => shown($('#gsIn')) ? $('#gsIn') : $('#gsBtn'), t: '검색', d: '나라·도시 이름으로 바로 찾아가요. 한글로 적어도 돼요 (예: 교토, 바르셀로나).' },
+  { id: 'letters', el: () => $('#letterBtn'), t: '편지목록', d: '다녀온 나라를 국기와 함께 최근 순으로 보여 줘요. 줄을 누르면 그 나라의 가장 최근 엽서가 열려요.' },
+  { id: 'route', el: () => $('#globeWrap'), round: true, t: '여행 동선', d: '한 달(31일) 안에 이어서 다녀온 곳은 날짜 순서대로 분홍 점선으로 이어져요. 여행 경로가 한눈에 보여요.' },
+  { id: 'album', el: () => $('#btnAlbum'), t: '사진첩', d: '나라별로 엽서 사진과 국화 우표가 앨범처럼 모여요. 엽서마다 FROM 옆에는 작은 국기가 붙어요.' },
+  { id: 'postman', el: () => $('#postman'), t: '배달부 꾸미기', d: '엽서를 쓰면 편지지가 모여요. 배달부를 눌러 동물·옷·스티커를 바꿔요. 꾸민 모습은 엽서 쓰기, 편지목록, 사진첩에도 함께 나와요.' },
+  { id: 'tally', el: () => $('#tally'), t: '다녀온 나라', d: '다녀온 나라 수가 쌓여요. 지구본의 나라는 그날 기분(별점)이 좋을수록 진하게 칠해져요.' },
+  { id: 'more', el: () => $('#btnMore'), t: '더보기', d: '샘플 엽서 구경, 백업 내보내기·불러오기, 그리고 홈 화면에 앱으로 설치하기가 여기 있어요.' },
+  { id: 'guide', el: () => $('#btnAbout'), t: '언제든 다시', d: '이 설명은 언제든 사용법 버튼에서 다시 볼 수 있어요. 즐거운 여행 기록 되세요!' },
+];
+let tourI = -1, tourOne = false, tourReturn = null;
+const tourEl = $('#tour');
+function startTour(at = 0, one = false) {
+  if (S.panel) closePanel && closePanel();
+  if (S.album) closeAlbum();
+  lpop.hidden || closeLetters(false);
+  menu.hidden = true;
+  tourReturn = document.activeElement; tourOne = one;
+  tourI = typeof at === 'string' ? Math.max(0, TOUR.findIndex(s => s.id === at)) : at;
+  tourEl.hidden = false; markGuideSeen(); showStep(0);
+}
+function showStep(dir) {
+  let st = TOUR[tourI];
+  while (st && !shown(st.el())) { tourI += dir || 1; st = TOUR[tourI]; }   // 화면에 없는 건 건너뛰어요
+  if (!st) return endTour(true);
+  const r = st.el().getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
+  let x = r.left, y = r.top, w = r.width, h = r.height, pad = 8;
+  if (st.round) { const R = Math.min(w, h) * .46; x = r.left + w / 2 - R; y = r.top + h / 2 - R; w = h = R * 2; pad = 0; }
+  x = Math.max(4, x - pad); y = Math.max(4, y - pad); w = Math.min(vw - x - 4, w + pad * 2); h = Math.min(vh - y - 4, h + pad * 2);
+  const spot = $('#tourSpot'); Object.assign(spot.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', borderRadius: st.round ? '50%' : '14px' });
+  $('#tourN').textContent = tourOne ? 'HOW TO USE' : `${tourI + 1} / ${TOUR.length}`;
+  $('#tourT').textContent = st.t; $('#tourD').textContent = st.d;
+  $('#tourPrev').hidden = tourOne || tourI === 0;
+  $('#tourNext').textContent = tourOne ? '알겠어요' : tourI === TOUR.length - 1 ? '시작하기 ✓' : '다음 →';
+  const box = $('#tourBox'), bw = Math.min(330, vw - 24); box.style.width = bw + 'px';
+  const bh = box.offsetHeight, below = y + h + 12, above = y - bh - 12;
+  let top = below + bh < vh - 8 ? below : above > 8 ? above : Math.max(8, vh - bh - 12);
+  if (st.round && top !== above && top !== below) top = vh - bh - 16;
+  if (st.round && h > vh * .5) top = vh - bh - 16;   // 지구본처럼 큰 곳은 아래쪽에
+  const left = Math.min(vw - bw - 12, Math.max(12, x + w / 2 - bw / 2));
+  Object.assign(box.style, { top: top + 'px', left: left + 'px' });
+  $('#tourNext').focus({ preventScroll: true });
+}
+function endTour(done) {
+  tourEl.hidden = true; tourI = -1;
+  if (done || !S.settings.tourDone) { S.settings.tourDone = true; saveSettings(); }
+  if (tourReturn && tourReturn.focus && document.contains(tourReturn)) tourReturn.focus({ preventScroll: true });
+}
+$('#tourNext').onclick = () => { if (tourOne || tourI >= TOUR.length - 1) return endTour(true); tourI++; showStep(1); };
+$('#tourPrev').onclick = () => { if (tourI > 0) { tourI--; showStep(-1); } };
+$('#tourX').onclick = () => endTour(false);
+tourEl.addEventListener('click', e => { if (e.target === tourEl || e.target.id === 'tourSpot') endTour(false); });
+document.addEventListener('keydown', e => {
+  if (tourEl.hidden) return;
+  if (e.key === 'Escape') { e.stopPropagation(); endTour(false); }
+  else if (e.key === 'ArrowRight') $('#tourNext').click();
+  else if (e.key === 'ArrowLeft') $('#tourPrev').hidden || $('#tourPrev').click();
+}, true);
+addEventListener('resize', () => { if (!tourEl.hidden) showStep(0); });
+
+/* ---------- 앱으로 설치 (PWA): 홈 화면에 아이콘으로 두고, 인터넷이 없어도 열려요 ---------- */
+let installEvt = null;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+addEventListener('appinstalled', () => { installEvt = null; toast('앱으로 설치했어요. 홈 화면에서 열어 보세요'); });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+const instModal = $('#instModal');
+const closeInst = () => { instModal.hidden = true; };
+$('#instClose').onclick = closeInst;
+instModal.addEventListener('click', e => { if (e.target === instModal) closeInst(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !instModal.hidden) closeInst(); });
+$('#mInstall').onclick = async () => {
+  menu.hidden = true;
+  if (standalone()) return toast('이미 앱으로 열려 있어요');
+  if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); installEvt = null; if (r && r.outcome === 'accepted') return; }
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  $('#instBody').innerHTML = `<p class="instlead">홈 화면에 아이콘으로 두면 앱처럼 바로 열리고, 한 번 연 뒤에는 인터넷이 없어도 열려요. 기록은 지금처럼 이 기기에만 저장돼요.</p>
+    <ol class="inststeps">${ios
+      ? '<li><b>Safari</b>로 이 사이트를 열어요</li><li>아래쪽 <b>공유 버튼(□↑)</b>을 눌러요</li><li><b>홈 화면에 추가</b>를 골라요</li>'
+      : /Android/.test(ua)
+        ? '<li><b>Chrome</b>으로 이 사이트를 열어요</li><li>오른쪽 위 <b>⋮ 메뉴</b>를 눌러요</li><li><b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 골라요</li>'
+        : '<li><b>Chrome</b>이나 <b>Edge</b>로 이 사이트를 열어요</li><li>주소창 오른쪽의 <b>설치 아이콘(⊕)</b>을 누르거나</li><li>메뉴에서 <b>앱 설치</b>를 골라요</li>'}</ol>
+    <p class="instnote">※ 앱으로 설치해도 브라우저와 기록이 따로예요. 옮기려면 더보기 → 백업 내보내기·불러오기를 써 주세요.</p>`;
+  instModal.hidden = false; $('#instClose').focus();
+};
+if (standalone()) $('#mInstall').hidden = true;
 /* 출처: 지도 아래 대신 따로 열어 보는 창 */
 const srcModal = $('#srcModal');
 const closeSrc = () => { srcModal.hidden = true; };
@@ -2898,8 +3024,9 @@ function letterGroups() {
 function openLetters() {
   const gs = letterGroups();
   $('#lpSub').textContent = gs.length ? `최근 순 · ${gs.length}개국` : '';
+  $('#lpPm').innerHTML = myPostman(gs.length ? 'proud' : 'sleepy');
   $('#lpList').innerHTML = gs.length ? gs.map((g, i) => `<li><button type="button" data-k="${esc(g.key)}">
-      <span class="dot" aria-hidden="true"></span>
+      ${flagImg(g.key, 'flag lflag') || '<span class="dot" aria-hidden="true"></span>'}
       <span class="lt"><b>${esc(g.name)}</b>${i === 0 ? '<span class="nw">직전</span>' : ''}<span class="c">${g.cities.length ? esc(g.cities[0]) + (g.cities.length > 1 ? ` 외 ${g.cities.length - 1}곳` : '') + ' · ' : ''}엽서 ${g.list.length}장</span></span>
       <span class="d">${esc(yymmdd(g.last.date))}</span></button></li>`).join('')
     : '<li class="lpempty">아직 보낸 엽서가 없어요.<br>지구본에서 도시를 눌러 첫 엽서를 써 보세요.</li>';
